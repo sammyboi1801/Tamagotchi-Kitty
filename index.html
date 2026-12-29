@@ -740,7 +740,7 @@ function up(){if(S.drag=='fish'){S.drag=null;return}if(S.drag=='book')return boo
  if(d=='press'){if(p=='tail'){S.mad=30;say(S,'hey!')}else if(p=='chin'){S.boop=16;add(S,1,1);say(S,'boop!')}else if(p=='belly'){S.belly=S.belly?0:90;if(S.belly)say(S,'mrrp!')}else{S.hop=14;say(S,'mew!')}}
  if(d=='head'||d=='chin')S.love=22;if(d=='toy')S.toyT=Math.max(35,S.toyT%36);
  if(d=='food'&&p){S.eat=36;S.tray=null;add(S,0,14);say(S,'nom nom');for(const i of[-1,1])heart(S.kx+i*24,84)}}
-dev.addEventListener('pointerdown',e=>{dev.setPointerCapture(e.pointerId);sndWake();const p=pos(e),was=S.scr;down(...p);tapSound(was,p[1])});dev.addEventListener('pointermove',e=>move(...pos(e)));dev.addEventListener('pointerup',()=>{sndWake();up()});dev.addEventListener('click',()=>sndWake());dev.addEventListener('pointercancel',()=>{S.drag=null;S.toy=null;S.key=null;if(S.d)S.d.want=null});
+dev.addEventListener('pointerdown',e=>{dev.setPointerCapture(e.pointerId);sndWake();const p=pos(e),was=btnState(),scr=S.scr;down(...p);tapSound(was,scr,p[1])});dev.addEventListener('pointermove',e=>move(...pos(e)));dev.addEventListener('pointerup',()=>{sndWake();up()});dev.addEventListener('click',()=>sndWake());dev.addEventListener('pointercancel',()=>{S.drag=null;S.toy=null;S.key=null;if(S.d)S.d.want=null});
 // On a computer you can also just type while the Write screen is open
 {const A={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'};dev.addEventListener('keydown',e=>{if(S.scr=='read'&&(A[e.key]||e.key==' ')){turnPage(S,'lu'.includes(A[e.key]||'r')?-1:1);e.preventDefault()}if(S.scr=='arc'&&(A[e.key]||e.key==' ')){if(!e.repeat||S.a.k=='cush')arcKey(S,A[e.key]||(S.a.k=='bun'?'s':'u'));e.preventDefault()}if(S.scr=='dig'&&A[e.key]){digGo(S.d,A[e.key]);e.preventDefault()}});dev.addEventListener('keyup',e=>{if(S.scr=='arc'&&A[e.key])arcKey(S,A[e.key],true);if(S.scr=='dig'&&S.d.want==A[e.key])S.d.want=null})}
 dev.addEventListener('keydown',e=>{if(!['write','name'].includes(S.scr)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='Backspace')typed(S,'del');else if(e.key=='Enter')typed(S,'send');else if(e.key.length==1&&plain('a'+e.key)=='a'+e.key||e.key==' '){if(S.draft.length<lim(S))S.draft+=e.key;S.sh=null}else return;e.preventDefault()});
@@ -1131,7 +1131,7 @@ const tone=(ty,a,b,d,v,at=0)=>{const t=AC.currentTime+at,o=AC.createOscillator()
  tune=(L,ty='triangle',v=.16)=>{let at=0;for(const[n,d]of L){if(n)tone(ty,440*2**(n/12),440*2**(n/12),d*1.15,v,at);at+=d}};
 const SFX={tap:()=>tone('square',620,520,.035,.035),key:()=>tone('square',880,820,.02,.025),
  mew:()=>meow(560,.36,.3),chirp:()=>{meow(620,.13,.24,1.7);meow(760,.14,.22,1.6,.11)},yawn:()=>meow(430,.85,.24,1.35),grump:()=>{meow(300,.3,.28,.9);hiss(3800,.25,.08,.6,.05)},
- purr:()=>{for(let i=0;i<7;i++)hiss(210,.036,.3,1.4,i*.041)},hop:()=>tone('sine',300,620,.11,.12),munch:()=>{for(let i=0;i<4;i++)hiss(1300,.05,.2,1.2,i*.15,600)},sneeze:()=>{meow(700,.12,.16,1.3);hiss(3000,.16,.24,.7,.17,1200)},
+ purr:()=>{for(let i=0;i<7;i++)hiss(210,.036,.3,1.4,i*.041)},munch:()=>{for(let i=0;i<4;i++)hiss(1300,.05,.2,1.2,i*.15,600)},sneeze:()=>{meow(700,.12,.16,1.3);hiss(3000,.16,.24,.7,.17,1200)},
  brush:()=>hiss(2600,.13,.08,.8,0,1700),bell:()=>tune([[3,.09],[7,.09],[12,.22]],'sine',.18),gift:()=>tune([[0,.07],[4,.07],[7,.07],[12,.07],[16,.2]],'triangle',.18),
  pour:()=>{hiss(900+Math.random()*700,.2,.1,1.5);tone('sine',500+Math.random()*500,900+Math.random()*500,.05,.03)},rustle:()=>{for(let i=0;i<3;i++)hiss(3400,.07,.1,.7,i*.07,2300)},perk:()=>tune([[7,.07],[12,.07],[19,.16]],'sine',.14),
  plip:()=>tone('sine',700,1500,.06,.09),blub:()=>{const p=350+Math.random()*250;tone('sine',p,p*2,.07,.05)},gulp:()=>{tone('sine',420,190,.09,.16);tone('sine',500,900,.06,.07,.1)},page:()=>hiss(1500,.2,.13,.6,0,3800),
@@ -1143,18 +1143,20 @@ function sfx(k){if(sndLog)sndLog.push(k);if(!AC||!vol()||AC.state!='running'||do
 let sndLog=null;
 // Browsers only allow sound after a touch, so it starts with the first one
 function sndWake(){if(!vol())return;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext);const c=AC.createDynamicsCompressor();OUT=AC.createGain();OUT.connect(c).connect(AC.destination)}if(AC.state!='running')AC.resume()}catch{}}
-function tapSound(was,y){const a=S.a?.k;if(['write','name'].includes(was)&&y>=83)sfx('key');else if(S.scr!=was||(was=='home'?y>=136:['tank','plant'].includes(was)?y>=138:was=='arc'?['xo','cuc','trk','sum','cush'].includes(a):!['dig','play','photo','read'].includes(was)))sfx('tap')}
+// A click only when a button really did something: compare what buttons can change, before and after the touch
+const PUZ=['xo','sum','cuc','trk','cush'],btnState=()=>JSON.stringify([S.scr,S.sp,S.sq,S.tray,S.gtab,S.pg,S.ap,S.pi,S.li,S.ask,S.did,S.d?.n,S.tk?.food,S.tk?.msg,W.ph,W.wx,W.tab,W.stop,W.zoom,W.list,W.small,S.scr=='arc'&&PUZ.includes(S.a?.k)?Object.entries(S.a).filter(([k])=>!/^(held|hx|hy|x0|y0|t|used|at|tm)$/.test(k)):0]);
+function tapSound(was,scr,y){if(['write','name'].includes(scr)&&S.scr==scr){if(S.key)sfx('key')}else if(btnState()!=was)sfx('tap')}
 // Listens to what is happening each frame and plays what fits, so the games and the kitten need no sound code of their own
-let ear=null;
+let ear=null,mewed=-999;
 function hear(S){const q=S.scr=='tank'?S.tk:null,G=S.scr=='arc'?S.a:S.scr=='dig'?S.d:S.scr=='play'?S.g:null,n={S,G,scr:S.scr,say:S.sayT>0?S.say:'',sayT:S.sayT,hop:S.hop,act:S.act,gt:S.gt,ht:S.ht,rus:S.rus||0,turn:Math.abs(S.turn),day:S.day?.k,mail:notes.length,fl:q?.f.length,yum:q?.yum,to:!!q?.to,sc:G?.gems??G?.score,hp:G?.hearts??G?.lives,end:!!(G?.over||G?.win),mv:!!G?.mv,sh:G?.sh?.length,vx:G?.vx,vy:G?.vy,gr:G?.gr,go:G?.go},p=ear;ear=n;if(!p)return;
  if(n.mail>p.mail)sfx('bell');if(p.S!=S)return;const w=n.say;
- if(w&&(w!=p.say||n.sayT>p.sayT+5)){const k=/purr|hehe/i.test(w)?'':/hey|nip|hmph|not until/i.test(w)?'grump':/nom/.test(w)?'munch':/mrrp|got it|boop|zoom|looking|morning|green/i.test(w)?'chirp':/glub/.test(w)?'blub':S.scr=='home'||S.scr=='plant'?'mew':'';if(k&&!(k=='mew'&&S.act=='yawn'))sfx(k)}
- if(n.hop>p.hop&&n.scr=='home')sfx('hop');if((S.purr>0||S.love>0)&&S.scr=='home'&&S.t%8==0)sfx('purr');if(S.drag=='brush'&&S.purr>12&&S.t%5==0)sfx('brush');
+ if(w&&(w!=p.say||n.sayT>p.sayT+5)){const k=/purr|hehe/i.test(w)?'':/hey|nip|hmph|not until/i.test(w)?'grump':/nom/.test(w)?'munch':/mrrp|got it|boop|zoom|looking|morning|green/i.test(w)?'chirp':/glub/.test(w)?'blub':S.scr=='home'||S.scr=='plant'?'mew':'';if(k=='mew'){if(S.act!='yawn'&&Math.abs(S.t-mewed)>150){mewed=S.t;sfx(k)}}else if(k)sfx(k)}
+ if((S.purr>0||S.love>0)&&S.scr=='home'&&S.t%8==0)sfx('purr');if(S.drag=='brush'&&S.purr>12&&S.t%5==0)sfx('brush');
  if(n.act!=p.act)n.act=='yawn'?sfx('yawn'):n.act=='sneeze'?sfx('sneeze'):['stretch','pounce','bug','beg'].includes(n.act)&&sfx('chirp');
  if(n.gt&&!p.gt||n.ht&&!p.ht)sfx('gift');if(n.day&&n.day!=p.day)sfx(SFX[n.day]?n.day:'gift');if(n.turn>p.turn)sfx('page');
  if(n.rus>p.rus)sfx('rustle');if(S.pour>12&&S.pour<56&&S.t%4==0)sfx('pour');if(S.pour==19&&S.scr=='plant')sfx('perk');
  if(S.scr=='home'&&!still&&S.t%14==0&&/rain|storm/.test(env(S).wx))sfx('rain');
- if(q&&p.scr=='tank'){if(n.fl>p.fl)sfx('plip');if(n.yum>p.yum)sfx('gulp');if(n.to&&!p.to)sfx('blub');if(Math.random()<.007)sfx('blub')}
+ if(q&&p.scr=='tank'){if(n.fl>p.fl)sfx('plip');if(n.yum>p.yum)sfx('gulp');if(Math.random()<.003)sfx('blub')}
  if(!G||p.G!=G)return;const k=S.scr=='arc'?G.k:S.scr;if(n.end&&!p.end)return sfx(k=='xo'||G.hearts===0||G.lives===0||S.scr!='arc'&&!G.win?G.win&&k=='xo'?'win':'lose':G.win||G.score>0?'win':'lose');
  if(n.hp<p.hp)sfx('hurt');else if(n.sc>p.sc&&k!='golf')sfx('coin');if(n.sh>p.sh)sfx('toss');if(n.mv&&!p.mv)sfx('slide');if(k=='roof'&&p.gr&&!n.gr&&n.vy<0)sfx('jump');if(k=='cloud'&&p.vy>0&&n.vy<0)sfx('boing');if(k=='mug'&&(n.vx*p.vx<0||n.vy*p.vy<0))sfx('tock');if(k=='golf'&&n.go&&!p.go)sfx('tock')}
 // ---- Settings, opened with the gear by her name: rename, try things out, start over
