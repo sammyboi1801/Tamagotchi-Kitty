@@ -38,7 +38,7 @@ body{display:grid;place-items:center}
 <div><b>30 frames a second</b>The mockup is capped at this. The board’s real speed still needs testing.</div>
 </div><p style="margin-top:28px;font-size:15px">Map shapes © OpenStreetMap contributors. Transit data from the MBTA, weather from Open-Meteo.</p><div id="pal" aria-label="The 16 colour palette"></div></div></section>
 </div>
-<script src="map-data.js"></script>
+<script src="map-data.js?v=b1f6b3bc"></script>
 <script>{
 // ---- Palette: one char per colour, index = position. Mirrors a 16-entry table on the board.
 const K='kwpryogGbBnsmtTv',HEX=['1a1424','fff7ee','f7a0b4','ee5a6f','ffd35c','e8a06a','7fcf6e','3d8f5c','8fd4f2','3f6fb5','a5634a','6f688f','3a3450','8fd3c8','62b0ab','8a6fc0'];
@@ -945,7 +945,7 @@ function arcKey(S,d,up){const a=S.a,A=ARC[a.k];if(a.over)return;if(A.key){if(!up
 BURROW.push(DAY);
 // ---- The bookshelf: real books, loaded only when she opens one (books.js). ~5 marks a verse number, ^ a new paragraph
 const BK=[{id:'bible',t:['Holy','Bible'],c:'v'},{id:'cat',t:['Just So','Stories'],c:'r'}],lib=()=>window.SESAME_BOOKS;let libErr=false;
-function loadBooks(){if(lib()||loadBooks.on)return;loadBooks.on=true;libErr=false;const q=document.createElement('script');q.src='books.js';q.onerror=()=>{libErr=true;loadBooks.on=false};document.head.append(q)}
+function loadBooks(){if(lib()||loadBooks.on)return;loadBooks.on=true;libErr=false;const q=document.createElement('script');q.src='books.js?v=2e6e724a';q.onerror=()=>{libErr=true;loadBooks.on=false};document.head.append(q)}
 const placeOf=b=>W.read?.[BK[b].id],partOf=S=>lib()[S.bk.b].parts[S.bk.p];
 function layout(txt,w,rows){const pages=[];let ln=[],lines=[],x=0,at=0;const put=()=>{lines.push(ln);ln=[];x=0;if(lines.length==rows){pages.push({at,lines});lines=[];at=-1}};
  txt.split(' ').forEach((t,i)=>{if(at<0)at=i;if(t=='^'){if(ln.length)put();if(lines.length)put();if(at<0)at=i+1;return}const v=t[0]=='~';let s=v?t.slice(1):t;while(tw(s)>w){let k=s.length;while(tw(s.slice(0,k)+'-')>w)k--;if(x){put();if(at<0)at=i}ln.push([s.slice(0,k)+'-',0,v]);put();if(at<0)at=i;s=s.slice(k)}const n=tw(s);if(x&&x+n>w){put();if(at<0)at=i}ln.push([s,x,v]);x+=n+4});if(ln.length)put();if(lines.length)pages.push({at,lines});return pages}
@@ -1094,7 +1094,7 @@ LIST[0].push('bun','pond');LIST[0].unshift('night');
 // 3 AM is a page of its own (night-game.html), laid over the screen while it is open. It is only fetched when asked for
 ARC.night={n:'3 AM',tab:0,what:'Push it all off, but freeze!',icon(h,X,Y,H,t){const y=Y+H/2;h.rect(X,Y,48,H,'n');h.ell(X+37,y-5,6,6,'y');h.ell(X+34,y-7,5,5,'n');for(const[a,b]of[[6,-8],[24,-10],[44,6]])h.rect(X+a,y+b,1,1,'w');h.rect(X,Y+H-5,48,5,'k');digger(h,X+8,Y+H-28,1,0,t)}};
 let NF=null;const nightFit=()=>{if(!NF)return;const r=dev.getBoundingClientRect();NF.style.cssText='position:absolute;border:0;z-index:9;background:#0a0a18;left:'+(r.left+scrollX)+'px;top:'+(r.top+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px'};
-const nightOpen=()=>{if(NF)return;NF=document.createElement('iframe');NF.title='3 AM';NF.allow='autoplay';NF.src='night-game.html?pet'+(W.vol===0?'&mute':'');NF.onload=()=>{try{NF.contentWindow.focus()}catch{}};nightFit();document.body.append(NF)},nightShut=b=>{NF?.remove();NF=null;if(b>(W.best.night||0)){W.best.night=b;keep()}dev.focus({preventScroll:true})};
+const nightOpen=()=>{if(NF)return;NF=document.createElement('iframe');NF.title='3 AM';NF.allow='autoplay';NF.src='night-game.html?v=e869f4b2&pet'+(W.vol===0?'&mute':'');NF.onload=()=>{try{NF.contentWindow.focus()}catch{}};nightFit();document.body.append(NF)},nightShut=b=>{NF?.remove();NF=null;if(b>(W.best.night||0)){W.best.night=b;keep()}dev.focus({preventScroll:true})};
 addEventListener('resize',nightFit);addEventListener('message',e=>{if(NF&&e.source==NF.contentWindow&&e.data?.night)nightShut(Math.min(99,e.data.best|0))});
 // ---- The plant, close up. It droops as it dries, perks up when watered, and grows a leaf or a flower each time it is watered on time
 const thirst=S=>{const d=dry(S);return d>=21?2:d>=DRINK?1:0};
